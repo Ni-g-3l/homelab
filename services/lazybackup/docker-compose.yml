@@ -1,0 +1,66 @@
+services:
+
+  lazybackup:
+    # Custom image on top of the official one: adds the Docker CLI needed to
+    # list/pack local Docker volumes through the mounted socket.
+    image: lazybackup-local:latest
+    build:
+      context: .
+    pull_policy: build
+
+    env_file: "${SERVICE_ROOT}/.env"
+
+    environment:
+      PUID: 1000
+      GUID: 1000
+      # Next.js standalone binds HOSTNAME; pin it so the app listens on all interfaces
+      HOSTNAME: "0.0.0.0"
+      DATABASE_URL: file:/app/data/data.db
+      BACKUP_STORAGE_PATH: /backups
+      # HTTPS only (enabled in .env because the UI is served through NPM over HTTPS).
+      # Unset AUTH_COOKIE_SECURE if you ever access the UI over plain HTTP.
+      # ENABLE_HSTS: "true"   # prefer HSTS at the reverse proxy
+
+    # ports:
+    #   - 3000:3000   # not published: reachable through NPM on homelab_network_proxy
+
+    ## Base homelab config
+    volumes:
+      - ${SERVICE_ROOT}/storage/data:/app/data
+      - lazybackup-backups:/backups
+      - lazybackup-backups:/app/backups
+      - ${SSH_KEYS_PATH}:/root/.ssh:ro
+      # Root-equivalent access to the host Docker daemon - required for local
+      # volume packing and docker-exec database dumps. Remove if unused.
+      - /var/run/docker.sock:/var/run/docker.sock
+
+    ## Base homelab config
+    hostname: ${SERVICE_HOSTNAME}
+    container_name: ${SERVICE_NAME}
+    restart: unless-stopped
+
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:3000/api/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+    networks:
+      - default
+      - ${HOMELAB_NETWORK}
+
+networks:
+  default:
+    name: ${SERVICE_NETWORK}
+  homelab_network_proxy:
+    name: ${HOMELAB_NETWORK}
+    external: true
+
+volumes:
+  lazybackup-backups:
+    driver: local
+    driver_opts:
+      type: nfs
+      o: addr=${NFS_ADDRESS},rsize=8192,wsize=8192,timeo=14,intr
+      device: ${NFS_ADDRESS}:${NFS_VOLUME_PATH}

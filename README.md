@@ -34,10 +34,16 @@ This repository contains all information and config files about my selfhosted ho
                        └────────┘
 
     Infrastructure (connects to all services above):
-    ┌─────────────────┐  ┌─────────────────┐
-    │   Watchtower    │  │     Beszel      │
-    │  auto-updater   │  │    monitoring   │
-    └─────────────────┘  └─────────────────┘
+    ┌─────────────────┐  ┌─────────────────┐  ┌─────────────────┐
+    │   Watchtower    │  │     Beszel      │  │   LazyBackup    │
+    │  auto-updater   │  │    monitoring   │  │     backups     │
+    └─────────────────┘  └─────────────────┘  └────────┬────────┘
+                                                       │ NFS
+                                                       ▼
+                                               ┌─────────────────┐
+                                               │   NAS backups   │
+                                               │  /volume1/...   │
+                                               └─────────────────┘
 ```
 
 ## Quick Start
@@ -63,6 +69,7 @@ task install
 
 * Reverse Proxy: [Nginx Proxy Manager](./services/npm/README.md)
 * Monitoring: [Beszel](./services/beszel/README.md)
+* Backup: [LazyBackup](./services/lazybackup/README.md) - Scheduled backups to SSH, S3 or NAS storage
 * VPN: [OpenVPN](./services/openvpn/README.md)
 * Dashboard: [Heimdall](./services/heimdall/README.md)
 * Notes: [Memos](./services/memos/README.md) - Note-taking service
