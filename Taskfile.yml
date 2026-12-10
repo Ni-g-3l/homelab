@@ -58,4 +58,4 @@ tasks:
   backup:
     desc: Backup all service configs and data
     cmds:
-      - python {{.ROOT_DIR}}/scripts/runtime/backup.py {{.ROOT_DIR}} {{.ROOT_DIR}}/backups
+      - python {{.ROOT_DIR}}/scripts/runtime/backup.py {{.ROOT_DIR}}/services {{.ROOT_DIR}}/backups

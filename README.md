@@ -77,7 +77,9 @@ task install
     * [Jellyfin](./services/jellyfin/README.md) - Media server
     * [JDownloader](./services/jdownloader/README.md) - Download manager
     * [Fusion](./services/fusion/README.md) - RSS reader
-* Automation: [Watchtower](./services/watchtower/README.md) - Auto-updater
+* Automation:
+    * [Watchtower](./services/watchtower/README.md) - Auto-updater
+    * [Home Assistant](./services/homeassistant/README.md) - Home automation platform
 
 ## How to ?
 
