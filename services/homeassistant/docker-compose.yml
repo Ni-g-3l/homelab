@@ -1,0 +1,59 @@
+services:
+
+  homeassistant:
+    image: ghcr.io/home-assistant/home-assistant:stable
+
+    env_file: "${SERVICE_ROOT}/.env"
+
+    # Run as the host user so config files stay readable by backups.
+    user: "1000:1000"
+
+    environment:
+      TZ: Europe/Paris
+
+    # With network_mode: host, port 8123 is bound directly on the host.
+    # Nginx Proxy Manager forwards to 192.168.1.18:8123.
+
+    ## Base homelab config
+    volumes:
+      - ${SERVICE_ROOT}/config:/config:rw
+      - /etc/localtime:/etc/localtime:ro
+      # Uncomment for the Bluetooth integration (requires host D-Bus):
+      # - /run/dbus:/run/dbus:ro
+
+    # Home Assistant needs time to close its database on shutdown.
+    stop_grace_period: 60s
+
+    # Uncomment to pass through a serial device (e.g. a Zigbee dongle).
+    # devices:
+    #   - /dev/ttyUSB0:/dev/ttyUSB0
+
+    ## Base homelab config
+    hostname: ${SERVICE_HOSTNAME}
+    container_name: ${SERVICE_NAME}
+    restart: unless-stopped
+
+    # Host networking is required for mDNS discovery and IPv6 (Thread/Matter).
+    network_mode: host
+
+  matter-server:
+    image: ghcr.io/matter-js/matterjs-server:stable
+
+    env_file: "${SERVICE_ROOT}/.env"
+
+    environment:
+      TZ: Europe/Paris
+      STORAGE_PATH: /data
+      # Only HA (same host) needs the WebSocket API; do not expose it publicly.
+      LISTEN_ADDRESS: 127.0.0.1
+      PRIMARY_INTERFACE: eno1
+
+    volumes:
+      - ${SERVICE_ROOT}/storage/matter-server:/data
+
+    hostname: ${MATTER_SERVER_HOSTNAME}
+    container_name: ${MATTER_SERVER_NAME}
+    restart: unless-stopped
+
+    # Host networking for IPv6/mDNS and loopback access from Home Assistant.
+    network_mode: host
