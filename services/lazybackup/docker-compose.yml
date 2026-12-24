@@ -57,10 +57,11 @@ networks:
     name: ${HOMELAB_NETWORK}
     external: true
 
+# Backed by the host fstab automount at /mnt/nas/archive/homelab.
 volumes:
   lazybackup-backups:
     driver: local
     driver_opts:
-      type: nfs
-      o: addr=${NFS_ADDRESS},rsize=8192,wsize=8192,timeo=14,intr
-      device: ${NFS_ADDRESS}:${NFS_VOLUME_PATH}
+      type: none
+      o: bind
+      device: /mnt/nas/archive/homelab

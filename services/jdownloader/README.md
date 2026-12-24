@@ -14,7 +14,7 @@ Download manager for file hosting sites.
 ## Volumes
 
 - `./storage/config:/config` - Configuration storage
-- `./storage/output:/output` - Download output directory
+- `jdownloader-output:/output` - Download output (named volume bound to the host NFS automount `/mnt/nas/media`, see [storage docs](../../hardware/storage.md))
 
 ## Usage
 

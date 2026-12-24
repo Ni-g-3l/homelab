@@ -13,7 +13,7 @@ Free software media system for streaming movies, TV shows, music, and more.
 
 ## Volumes
 
-- `./storage/media:/data/media` - Media files
+- `jellyfin-media:/data/media` - Media files (named volume bound to the host NFS automount `/mnt/nas/media`, see [storage docs](../../hardware/storage.md))
 - `./storage/cache:/cache` - Transcoding cache
 - `./config:/config` - Application configuration
 

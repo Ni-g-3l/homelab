@@ -16,8 +16,6 @@ Upstream: [lazy.zic.ar](https://lazy.zic.ar/) · [GitHub](https://github.com/Cen
 | `SERVICE_NAME` | Container name (`admin_lazybackup`) |
 | `DOMAIN` | Homelab domain used for the public URL |
 | `SSH_KEYS_PATH` | Directory of SSH private keys the app may use, mounted read-only at `/root/.ssh` |
-| `NFS_ADDRESS` | NAS IP (`192.168.1.16`) |
-| `NFS_VOLUME_PATH` | NFS share used for backups (`/volume1/backups`) |
 | `AUTH_TRUST_PROXY` | Trust NPM's `X-Forwarded-*` headers (WebAuthn / login backoff) |
 | `AUTH_PUBLIC_URL` | Public origin for passkeys and CSRF (`https://backup.casalab.cloud`) |
 | `AUTH_COOKIE_SECURE` | Secure session cookie; unset if you ever use plain HTTP |
@@ -29,7 +27,7 @@ Container-only settings in `docker-compose.yml`: `HOSTNAME=0.0.0.0` (the app bin
 | Mount | Purpose |
 |---|---|
 | `${SERVICE_ROOT}/storage/data:/app/data` | SQLite database, SSH `known_hosts`, app state |
-| `${NFS_ADDRESS}:${NFS_VOLUME_PATH}:/backups` (also `/app/backups`) | Backup payloads on the NAS |
+| `lazybackup-backups:/backups` (also `/app/backups`) | Backup payloads on the NAS (named volume bound to the host automount `/mnt/nas/archive/homelab`) |
 | `${SSH_KEYS_PATH}:/root/.ssh:ro` | Dedicated key directory - do **not** point this at all of `~/.ssh` |
 | `/var/run/docker.sock:/var/run/docker.sock` | Host Docker daemon, needed to list and pack local Docker volumes / `docker exec` DB dumps |
 
@@ -40,13 +38,14 @@ and `ssh_known_hosts` as root with mode `0600`; keep both files owned by
 
 ### Prerequisite
 
-`/volume1/backups` must be created on the NAS **and exported to this host** before starting the stack (as of writing, the NAS only exports `/volume1/media`). Verify with:
+The NAS `192.168.1.17` must export `/volume1/archive` and the fstab automount at `/mnt/nas/archive` must be active (`systemctl status mnt-nas-archive.automount`). Verify with:
 
 ```bash
-showmount -e 192.168.1.16
+showmount -e 192.168.1.17
+ls /mnt/nas/archive/homelab
 ```
 
-See also the general [storage docs](../../hardware/storage.md). The same NFS volume is mounted at both `/backups` and `/app/backups` because older docs/examples use either path.
+See also the general [storage docs](../../hardware/storage.md). The same host path is mounted at both `/backups` and `/app/backups` because older docs/examples use either path.
 
 ## Access
 

@@ -37,7 +37,7 @@ Each service typically uses:
 - `config/` — Application configuration files
 - `.env` — Environment variables and secrets
 
-NFS volumes are used for media-heavy services like Jellyfin and JDownloader.
+Host NFS automounts (`/mnt/nas/media`, `/mnt/nas/archive`, see [storage](../hardware/storage.md)) are bind-mounted into media-heavy services like Jellyfin, JDownloader, Navidrome and LazyBackup.
 
 ## Common Commands
 
