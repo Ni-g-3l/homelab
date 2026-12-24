@@ -35,15 +35,13 @@ This repository contains all information and config files about my selfhosted ho
 
     Infrastructure (connects to all services above):
     ┌─────────────────┐  ┌─────────────────┐  ┌─────────────────┐
-    │   Watchtower    │  │     Beszel      │  │   LazyBackup    │
-    │  auto-updater   │  │    monitoring   │  │     backups     │
-    └─────────────────┘  └─────────────────┘  └────────┬────────┘
-                                                       │ NFS
-                                                       ▼
-                                               ┌─────────────────┐
-                                               │   NAS backups   │
-                                               │  /volume1/...   │
-                                               └─────────────────┘
+    │   Watchtower    │  │     Beszel      │  │  Uptime Kuma    │
+    │  auto-updater   │  │    monitoring   │  │ uptime + alerts │
+    └─────────────────┘  └─────────────────┘  └─────────────────┘
+    ┌─────────────────┐          ┌─────────────────┐
+    │   LazyBackup    │─── NFS ─►│   NAS backups   │
+    │     backups     │          │  /volume1/...   │
+    └─────────────────┘          └─────────────────┘
 ```
 
 ## Quick Start
@@ -68,7 +66,9 @@ task install
 ## Available Services
 
 * Reverse Proxy: [Nginx Proxy Manager](./services/npm/README.md)
-* Monitoring: [Beszel](./services/beszel/README.md)
+* Monitoring:
+    * [Beszel](./services/beszel/README.md) - Server/host monitoring
+    * [Uptime Kuma](./services/uptimekuma/README.md) - Service uptime monitoring with Discord alerts
 * Backup: [LazyBackup](./services/lazybackup/README.md) - Scheduled backups to SSH, S3 or NAS storage
 * VPN: [OpenVPN](./services/openvpn/README.md)
 * Dashboard: [Heimdall](./services/heimdall/README.md)

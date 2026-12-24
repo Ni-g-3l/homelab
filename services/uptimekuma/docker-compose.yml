@@ -1,0 +1,37 @@
+services:
+
+  uptimekuma:
+    image: louislam/uptime-kuma:2
+
+    env_file: "${SERVICE_ROOT}/.env"
+
+    environment:
+      TZ: Europe/Paris
+      # Skip v2's interactive database setup screen and use the default SQLite DB.
+      UPTIME_KUMA_DB_TYPE: sqlite
+
+    # Runs as root (image default) so /var/run/docker.sock is accessible.
+
+    # Port 3001 is intentionally not published; access is via Nginx Proxy Manager.
+
+    ## Base homelab config
+    volumes:
+      - ${SERVICE_ROOT}/storage/data:/app/data
+      # Required for Docker container monitoring (see README / upstream wiki):
+      - /var/run/docker.sock:/var/run/docker.sock
+
+    ## Base homelab config
+    hostname: ${SERVICE_HOSTNAME}
+    container_name: ${SERVICE_NAME}
+    restart: unless-stopped
+
+    networks:
+      - default
+      - ${HOMELAB_NETWORK}
+
+networks:
+  default:
+   name: ${SERVICE_NETWORK}
+  homelab_network_proxy:
+   name: ${HOMELAB_NETWORK}
+   external: true
