@@ -15,6 +15,11 @@ services:
     ## Base homelab config
     volumes:
       - ${SERVICE_ROOT}/storage/data:/etc/openvpn:rw
+      # Allows the image's modprobe to load iptable_nat if not already loaded.
+      - /lib/modules:/lib/modules:ro
+
+    devices:
+      - /dev/net/tun
 
     ## Base homelab config
     hostname: ${SERVICE_HOSTNAME}
@@ -27,6 +32,11 @@ services:
     
     cap_add:
       - NET_ADMIN
+
+    # Silence IPv6 forwarding warnings from ovpn_run.
+    sysctls:
+      net.ipv6.conf.all.forwarding: 1
+      net.ipv6.conf.default.forwarding: 1
 
 networks:
   default:
