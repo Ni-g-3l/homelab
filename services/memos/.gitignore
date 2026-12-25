@@ -1,2 +1,7 @@
 .env
 storage/
+
+# Track declarative SSO config despite the root config/ ignore.
+!config/
+config/*
+!config/sso.json

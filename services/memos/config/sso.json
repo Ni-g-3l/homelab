@@ -1,0 +1,46 @@
+{
+  "identityProviders": [
+    {
+      "name": "identity-providers/authelia",
+      "type": "OAUTH2",
+      "title": "Authelia",
+      "identifierFilter": "",
+      "config": {
+        "oauth2Config": {
+          "clientId": "memos",
+          "clientSecret": "${env:MEMOS_OIDC_CLIENT_SECRET}",
+          "authUrl": "https://auth.casalab.cloud/api/oidc/authorization",
+          "tokenUrl": "https://auth.casalab.cloud/api/oidc/token",
+          "userInfoUrl": "https://auth.casalab.cloud/api/oidc/userinfo",
+          "scopes": ["openid", "profile", "email"],
+          "fieldMapping": {
+            "identifier": "preferred_username",
+            "displayName": "name",
+            "email": "email"
+          }
+        }
+      }
+    }
+  ],
+  "instanceSettings": [
+    {
+      "name": "instance/settings/GENERAL",
+      "generalSetting": {
+        "disallowUserRegistration": false
+      }
+    }
+  ],
+  "users": [
+    {
+      "name": "users/admin-memos",
+      "username": "admin-memos",
+      "role": "ADMIN"
+    }
+  ],
+  "linkedIdentities": [
+    {
+      "name": "users/admin-memos/linkedIdentities/authelia",
+      "externalUid": "admin_auth"
+    }
+  ]
+}
