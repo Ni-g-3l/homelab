@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Caddy Dashboard</title>
+  <link rel="stylesheet" href="pico.min.css">
+  <script src="htmx.min.js"></script>
+  <style>
+    :root {
+      --pico-primary: #58a6ff;
+      --pico-primary-hover: #79b8ff;
+      --pico-primary-background: rgba(88, 166, 255, .14);
+      --pico-primary-border: rgba(88, 166, 255, .45);
+      --pico-card-background-color: #161b24;
+      --pico-card-border-color: #283041;
+      --pico-block-spacing-vertical: 1rem;
+    }
+    body { background: radial-gradient(ellipse at top, #182234 0%, #0e1117 55%); }
+    main.container { padding-top: 2rem; padding-bottom: 4rem; max-width: 1240px; }
+    nav.brand { align-items: center; margin-bottom: 1.5rem; }
+    nav.brand ul { align-items: center; }
+    .logo {
+      width: 44px; height: 44px; border-radius: 11px;
+      background: linear-gradient(135deg, #ff9f43, #ff6b35);
+      display: inline-grid; place-items: center; font-size: 1.5rem;
+      box-shadow: 0 6px 20px rgba(255, 130, 60, .25);
+    }
+    .brand-title { display: flex; align-items: center; gap: .75rem; }
+    .brand-title h1 { margin: 0; font-size: 1.4rem; letter-spacing: -.02em; }
+    .brand-title small { color: var(--pico-muted-color); display: block; }
+    .status { padding: .25rem .7rem; border-radius: 999px; font-size: .78rem; font-weight: 600; }
+    .status.ok { background: rgba(63, 185, 80, .14); color: #3fb950; border: 1px solid rgba(63, 185, 80, .35); }
+    .status.err { background: rgba(248, 81, 73, .14); color: #f85149; border: 1px solid rgba(248, 81, 73, .35); }
+    .actions { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+    .actions button, .actions a { margin: 0; padding: .45rem .85rem; font-size: .84rem; width: auto; }
+    button.spin svg { animation: spin .8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr)); gap: 1rem; }
+    article.card, article.stat { background: var(--pico-card-background-color); border: 1px solid var(--pico-card-border-color); border-radius: 12px; }
+    article.card { padding: 1.1rem 1.2rem; transition: border-color .15s, transform .15s; }
+    article.card:hover { border-color: #3c4860; transform: translateY(-1px); }
+    article.stat { padding: 1rem 1.2rem; }
+    article.stat .num { font-size: 1.8rem; font-weight: 700; line-height: 1.1; letter-spacing: -.03em; }
+    article.stat small { color: var(--pico-muted-color); margin-left: .35rem; font-size: .78rem; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: .8rem; align-items: center; margin-bottom: 1rem; }
+    .toolbar input[type="search"] { flex: 1; min-width: 220px; margin: 0; }
+    .toolbar fieldset { margin: 0; padding: .25rem; border-radius: 9px; }
+    .toolbar fieldset button { margin: 0; padding: .35rem .8rem; font-size: .82rem; }
+    h2.section { font-size: .78rem; text-transform: uppercase; letter-spacing: .09em; color: var(--pico-muted-color); margin: 1.8rem 0 .8rem; }
+    .domain { font-family: var(--pico-font-family-monospace); font-size: .95rem; font-weight: 600; text-decoration: none; word-break: break-all; }
+    .alias { display: block; font-family: var(--pico-font-family-monospace); font-size: .75rem; color: var(--pico-muted-color); margin-top: .15rem; }
+    .badges { display: flex; flex-wrap: wrap; gap: .35rem; margin: .75rem 0; }
+    .badge { font-size: .68rem; font-weight: 700; letter-spacing: .03em; padding: .18rem .5rem; border-radius: 6px; border: 1px solid var(--pico-card-border-color); background: #1e2533; color: var(--pico-muted-color); }
+    .badge.public { color: #3fb950; border-color: rgba(63,185,80,.35); background: rgba(63,185,80,.1); }
+    .badge.private { color: #bc8cff; border-color: rgba(188,140,255,.35); background: rgba(188,140,255,.1); }
+    .badge.security { color: #d29922; border-color: rgba(210,153,34,.35); background: rgba(210,153,34,.1); }
+    .badge.tls { color: #58a6ff; border-color: rgba(88,166,255,.35); background: rgba(88,166,255,.1); }
+    .upstreams { margin-top: .5rem; }
+    .up-label { font-size: .68rem; text-transform: uppercase; letter-spacing: .07em; color: var(--pico-muted-color); }
+    code.up { display: inline-block; margin: .25rem .35rem 0 0; padding: .15rem .45rem; font-size: .76rem; background: #0d121a; border: 1px solid var(--pico-card-border-color); border-radius: 6px; }
+    details { margin-top: .75rem; border-top: 1px solid var(--pico-card-border-color); padding-top: .6rem; }
+    summary { font-size: .78rem; color: var(--pico-muted-color); cursor: pointer; }
+    summary:hover { color: var(--pico-primary); }
+    pre { font-size: .72rem; max-height: 300px; margin-bottom: 0; }
+    .policy { padding: 1rem 1.2rem; margin-bottom: .7rem; }
+    .policy h3 { font-size: .9rem; margin-bottom: .6rem; }
+    .policy code { font-size: .75rem; margin: 0 .3rem .3rem 0; display: inline-block; padding: .15rem .45rem; background: #0d121a; border: 1px solid var(--pico-card-border-color); border-radius: 6px; }
+    footer { border-top: 1px solid var(--pico-card-border-color); margin-top: 2.5rem; padding-top: 1rem; color: var(--pico-muted-color); font-size: .78rem; display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; }
+    .empty { text-align: center; color: var(--pico-muted-color); padding: 2rem; border: 1px dashed var(--pico-card-border-color); border-radius: 12px; }
+    .err { color: #f85149; }
+    .domain, .alias { overflow-wrap: anywhere; }
+    @media (max-width: 768px) {
+      nav.brand { flex-direction: column; align-items: stretch; gap: .75rem; }
+      nav.brand ul { width: 100%; }
+      .actions { justify-content: flex-start; }
+      .stats.grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .toolbar { flex-direction: column; align-items: stretch; }
+      .toolbar input[type="search"] { width: 100%; }
+      .toolbar fieldset { display: flex; }
+      .toolbar fieldset button { flex: 1; }
+    }
+    @media (max-width: 480px) {
+      main.container { padding-top: 1.25rem; }
+      .brand-title h1 { font-size: 1.2rem; }
+      .stats.grid { grid-template-columns: 1fr; }
+      article.stat .num { font-size: 1.5rem; }
+      .badges { gap: .25rem; }
+    }
+  </style>
+</head>
+<body>
+  <main class="container"
+        hx-get="/config/"
+        hx-trigger="load, click from:#refresh, every 30s"
+        hx-swap="none">
+    <nav class="brand">
+      <ul>
+        <li>
+          <div class="brand-title">
+            <span class="logo">🦊</span>
+            <div>
+              <h1>Caddy Dashboard</h1>
+              <small>Live reverse-proxy configuration · read-only</small>
+            </div>
+          </div>
+        </li>
+      </ul>
+      <ul class="actions">
+        <li><span class="status" id="status">Connecting</span></li>
+        <li>
+          <button id="refresh" class="outline secondary" title="Reload configuration" type="button">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+            Refresh
+          </button>
+        </li>
+        <li><a class="outline secondary" href="/config/" target="_blank" rel="noopener">Raw JSON ↗</a></li>
+      </ul>
+    </nav>
+
+    <div class="grid" id="stats"></div>
+
+    <div class="toolbar">
+      <input id="search" type="search" placeholder="Filter by domain, upstream, or feature…" autocomplete="off" hx-on:input="render()">
+      <fieldset role="group" id="tabs">
+        <button class="active" type="button" hx-on:click="setFilter('all')">All</button>
+        <button type="button" hx-on:click="setFilter('public')">Public</button>
+        <button type="button" hx-on:click="setFilter('private')">Private</button>
+      </fieldset>
+    </div>
+
+    <div id="content"></div>
+
+    <h2 class="section">TLS automation policies</h2>
+    <div id="policies"></div>
+
+    <footer>
+      <span>Data from Caddy's loopback admin API (<code>GET /config/</code>) · writes blocked</span>
+      <span id="updated"></span>
+    </footer>
+  </main>
+
+  <script>
+    const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+    let config = null;
+    let filter = "all";
+
+    function collect(routes, out = { upstreams: [], methods: [], ipRanges: [], auth: false, status: [] }) {
+      for (const r of routes || []) {
+        for (const m of r.match || []) {
+          if (m.not) for (const n of m.not) if (n.remote_ip) out.ipRanges.push(...(n.remote_ip.ranges || []));
+          if (m.method) out.methods.push(...(m.method || []));
+        }
+        for (const h of r.handle || []) {
+          if (h.handler === "reverse_proxy") {
+            for (const u of h.upstreams || []) out.upstreams.push(u.dial);
+          } else if (h.handler === "authentication") {
+            out.auth = true;
+          } else if (h.handler === "static_response") {
+            out.status.push(h.status_code);
+          } else if (h.handler === "subroute") {
+            collect(h.routes, out);
+          }
+        }
+      }
+      out.upstreams = [...new Set(out.upstreams)];
+      out.methods = [...new Set(out.methods)];
+      out.ipRanges = [...new Set(out.ipRanges)];
+      out.status = [...new Set(out.status)];
+      return out;
+    }
+
+    function siteList(cfg) {
+      const servers = cfg?.apps?.http?.servers || {};
+      const routes = Object.values(servers).flatMap((s) => s.routes || []);
+      return routes
+        .filter((r) => (r.match || []).some((m) => m.host && m.host.length))
+        .map((r) => {
+          const hosts = r.match.flatMap((m) => m.host || []);
+          const isPrivate = hosts.some((h) => h.includes(".lan."));
+          const handlers = (r.handle?.[0]?.routes || []).flatMap((x) => x.handle || []);
+          const hasHeaders = handlers.some((h) => h.handler === "headers" && h.response?.set?.["Strict-Transport-Security"]);
+          return { hosts, isPrivate, route: r, ...collect(r.handle?.[0]?.routes || []), hasHeaders };
+        })
+        .sort((a, b) => a.hosts[0].localeCompare(b.hosts[0]));
+    }
+
+    function card(site) {
+      const primary = site.hosts[0];
+      const aliases = site.hosts.slice(1);
+      const badges = [
+        `<span class="badge ${site.isPrivate ? "private" : "public"}">${site.isPrivate ? "PRIVATE · internal CA" : "PUBLIC · Let's Encrypt"}</span>`,
+        site.hasHeaders ? `<span class="badge tls">HSTS</span>` : "",
+        site.auth ? `<span class="badge security">Basic Auth</span>` : "",
+        site.ipRanges.length ? `<span class="badge security">IP allowlist</span>` : "",
+        site.methods.length ? `<span class="badge">${esc(site.methods.join("/"))} only</span>` : "",
+        site.status.length ? `<span class="badge">${esc(site.status.join(", "))}</span>` : "",
+      ].filter(Boolean).join("");
+
+      return `<article class="card">
+        <header>
+          <a class="domain" href="https://${esc(primary)}" target="_blank" rel="noopener">${esc(primary)}</a>
+          ${aliases.map((a) => `<span class="alias">↳ ${esc(a)}</span>`).join("")}
+        </header>
+        <div class="badges">${badges}</div>
+        <div class="upstreams">
+          <div class="up-label">Upstream${site.upstreams.length > 1 ? "s" : ""}</div>
+          ${site.upstreams.length ? site.upstreams.map((u) => `<code class="up">${esc(u)}</code>`).join("") : `<code class="up">static response</code>`}
+        </div>
+        <details><summary>Inspect route JSON</summary><pre><code>${esc(JSON.stringify(site.route, null, 2))}</code></pre></details>
+      </article>`;
+    }
+
+    function render() {
+      if (!config) return;
+      const sites = siteList(config);
+      const pub = sites.filter((s) => !s.isPrivate).length;
+      const priv = sites.length - pub;
+      const ups = new Set(sites.flatMap((s) => s.upstreams)).size;
+      const policies = config?.apps?.tls?.automation?.policies || [];
+      const subjects = new Set(policies.flatMap((p) => p.subjects || []));
+
+      document.getElementById("stats").innerHTML = [
+        ["Public sites", pub, "HTTPS · LE"],
+        ["Private sites", priv, "LAN / VPN"],
+        ["Upstreams", ups, "unique targets"],
+        ["TLS policies", policies.length, subjects.size + " subjects"],
+      ].map(([label, value, small]) =>
+        `<article class="stat"><small>${label}</small><div class="num">${value}<small>${small}</small></div></article>`
+      ).join("");
+
+      const q = document.getElementById("search").value.trim().toLowerCase();
+      const matches = sites.filter((s) => {
+        if (filter !== "all" && (filter === "public") === s.isPrivate) return false;
+        if (!q) return true;
+        return JSON.stringify({ hosts: s.hosts, upstreams: s.upstreams, ipRanges: s.ipRanges }).toLowerCase().includes(q);
+      });
+
+      const pubList = matches.filter((s) => !s.isPrivate);
+      const privList = matches.filter((s) => s.isPrivate);
+      let html = "";
+      if (pubList.length) html += `<h2 class="section">Public sites (${pubList.length})</h2><div class="cards">${pubList.map(card).join("")}</div>`;
+      if (privList.length) html += `<h2 class="section">Private sites (${privList.length})</h2><div class="cards">${privList.map(card).join("")}</div>`;
+      document.getElementById("content").innerHTML = html || `<div class="empty">No sites match your filter.</div>`;
+
+      document.getElementById("policies").innerHTML = policies.map((p) => {
+        const issuers = (p.issuers || []).map((i) => i.module === "acme" ? "Let's Encrypt / ZeroSSL (ACME)" : (i.module || "unknown")).join(", ");
+        return `<article class="policy">
+          <h3>${esc(issuers)} <span class="badge">${(p.subjects || []).length} subjects</span></h3>
+          <div>${(p.subjects || []).map((s) => `<code>${esc(s)}</code>`).join("")}</div>
+        </article>`;
+      }).join("") || `<div class="empty">No TLS automation policies configured.</div>`;
+    }
+
+    function setFilter(next) {
+      filter = next;
+      document.querySelectorAll("#tabs button").forEach((b) =>
+        b.classList.toggle("active", b.getAttribute("hx-on:click") === `setFilter('${next}')`)
+      );
+      render();
+    }
+
+    // htmx drives GET /config/ on load, on Refresh click, and every 30s.
+    document.body.addEventListener("htmx:beforeRequest", () => {
+      document.getElementById("refresh").classList.add("spin");
+      const status = document.getElementById("status");
+      status.className = "status";
+      status.textContent = "Loading";
+    });
+
+    document.body.addEventListener("htmx:afterRequest", (e) => {
+      document.getElementById("refresh").classList.remove("spin");
+      const status = document.getElementById("status");
+      if (!e.detail.successful) {
+        status.className = "status err";
+        status.textContent = "Error";
+        document.getElementById("content").innerHTML =
+          `<div class="empty err">Could not load config: HTTP ${esc(e.detail.xhr.status)}</div>`;
+        return;
+      }
+      try {
+        config = JSON.parse(e.detail.xhr.responseText);
+        status.className = "status ok";
+        status.textContent = "Connected";
+        document.getElementById("updated").textContent = "Updated " + new Date().toLocaleTimeString();
+        render();
+      } catch (err) {
+        status.className = "status err";
+        status.textContent = "Error";
+        document.getElementById("content").innerHTML = `<div class="empty err">Invalid config JSON: ${esc(err.message)}</div>`;
+      }
+    });
+  </script>
+</body>
+</html>

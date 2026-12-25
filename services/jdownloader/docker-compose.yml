@@ -11,6 +11,14 @@ services:
     # ports:
     #   - 80:80
 
+    labels:
+      caddy: dl.{$$DOMAIN}
+      caddy.import: secure
+      caddy.reverse_proxy: "{{upstreams 5800}}"
+      caddy_1: dl.lan.{$$DOMAIN}
+      caddy_1.import: secure_private
+      caddy_1.reverse_proxy: "{{upstreams 5800}}"
+
     ## Base homelab config
     volumes:
       - ${SERVICE_ROOT}/storage/config:/config:rw

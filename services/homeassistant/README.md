@@ -10,7 +10,7 @@ This installation type does **not** include the Supervisor or apps. Add-ons must
 
 | Variable | Description |
 |---|---|
-| `SERVICE_HOSTNAME` | Container hostname and NPM forward host (`homeassistant`) |
+| `SERVICE_HOSTNAME` | Container hostname / Caddy upstream host |
 | `SERVICE_NAME` | Container name (`automation_homeassistant`) |
 | `SERVICE_ROOT` | Absolute path to this service folder |
 | `SERVICE_NETWORK` | Internal per-service Docker network |
@@ -29,16 +29,16 @@ This installation type does **not** include the Supervisor or apps. Add-ons must
 
 ### Networking / Access
 
-`network_mode: host` is used (as recommended upstream) so mDNS/SSDP discovery, Bluetooth and IPv6/Thread work. Port 8123 is bound on the host and reached through Nginx Proxy Manager:
+`network_mode: host` is used (as recommended upstream) so mDNS/SSDP discovery, Bluetooth and IPv6/Thread work. Port 8123 is bound on the host and reached through Caddy's static site blocks in `services/caddy/Caddyfile`:
 
-- Domain: `home.casalab.cloud` (adjust to your DNS)
-- Scheme: `http`, Forward Host: `192.168.1.18`, Forward Port: `8123`
-- SSL: request a certificate and force HTTPS
-- Advanced tab: enable **Websockets Support** — without it the onboarding page spins forever (HA's frontend needs `/api/websocket`)
+- Public: `home.casalab.cloud`, `ha.casalab.cloud`, `homeassistant.casalab.cloud`
+- Private: `home.lan.casalab.cloud`, `ha.lan.casalab.cloud`, `homeassistant.lan.casalab.cloud`
+- Upstream: `192.168.1.18:8123` (HA cannot join `homelab_network_proxy` because of host networking)
+- Caddy's `reverse_proxy` forwards WebSockets automatically (needed for `/api/websocket`)
 
-Do not open 8123 in the firewall: access should go through NPM only.
+Do not open 8123 in the firewall: access should go through Caddy only.
 
-> **HA 2026.12+:** HTTP settings are stored in `config/.storage/http` (`data.stable`), not `configuration.yaml` — YAML is ignored once `yaml_migration_done: true`. This instance has `use_x_forwarded_for: true` and `trusted_proxies: ["172.18.0.0/16", "172.22.0.0/16"]` (the Docker networks NPM uses when forwarding to the host IP). Without that, HA rejects NPM's forwarded requests with **400 Bad Request**. These settings can also be changed in Settings → System → Network.
+> **HA 2026.12+:** HTTP settings are stored in `config/.storage/http` (`data.stable`), not `configuration.yaml` — YAML is ignored once `yaml_migration_done: true`. This instance has `use_x_forwarded_for: true` and `trusted_proxies: ["172.18.0.0/16", "172.22.0.0/16"]` (the Docker networks Caddy uses when forwarding to the host IP). Without that, HA rejects Caddy's forwarded requests with **400 Bad Request**. These settings can also be changed in Settings → System → Network.
 
 Finish the onboarding on first visit (user, password, location). Enable two-factor authentication before exposing the instance publicly.
 

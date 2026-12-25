@@ -1,0 +1,97 @@
+{
+	email {$CADDY_EMAIL}
+	admin 127.0.0.1:2019
+	servers {
+		protocols h1 h2
+		# Caddy is the edge proxy: no trusted_proxies is configured on purpose,
+		# so client-supplied X-Forwarded-* headers are ignored / replaced.
+	}
+	# Layer 4 SSH gateway (caddy-l4): public TCP :22 -> host sshd on 127.0.0.1:8651.
+	# The ssh matcher closes non-SSH connections before they ever reach sshd.
+	layer4 {
+		tcp/:22 {
+			@ssh ssh
+			route @ssh {
+				proxy host.docker.internal:8651
+			}
+		}
+	}
+}
+
+# Security headers applied to all public sites.
+(secure) {
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Content-Security-Policy "frame-ancestors 'none'; base-uri 'none'"
+		Permissions-Policy "geolocation=(), microphone=(), camera=()"
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+}
+
+# Private-only sites: Caddy's internal CA, LAN/VPN allowlist and security headers.
+# Docker bridge ranges are intentionally excluded: every container on any Docker
+# network would otherwise be treated as trusted LAN.
+(secure_private) {
+	tls internal
+	@not_lan not remote_ip 192.168.1.0/24 192.168.254.0/24 192.168.255.0/24 127.0.0.1/32
+	handle @not_lan {
+		respond "Forbidden" 403
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Content-Security-Policy "frame-ancestors 'none'; base-uri 'none'"
+		Permissions-Policy "geolocation=(), microphone=(), camera=()"
+		Referrer-Policy no-referrer
+		-Server
+	}
+}
+
+# Home Assistant uses host networking; Caddy reaches it via the host LAN IP.
+home.{$DOMAIN}, ha.{$DOMAIN}, homeassistant.{$DOMAIN} {
+	import secure
+	reverse_proxy 192.168.1.18:8123
+}
+home.lan.{$DOMAIN}, ha.lan.{$DOMAIN}, homeassistant.lan.{$DOMAIN} {
+	import secure_private
+	reverse_proxy 192.168.1.18:8123
+}
+
+# Read-only Caddy config dashboard (same auth/handlers for public and private names).
+(dashboard) {
+	basic_auth {
+		{$CADDY_DASHBOARD_USER} {$CADDY_DASHBOARD_HASH}
+	}
+	handle /config* {
+		@read method GET HEAD
+		@write not method GET HEAD
+		reverse_proxy @read 127.0.0.1:2019 {
+			header_up Host 127.0.0.1:2019
+			header_up -Origin
+			header_up -Referer
+			header_up -Sec-Fetch-Mode
+			header_up -Sec-Fetch-Site
+		}
+		respond @write 405
+	}
+	handle {
+		root * /config/dashboard
+		file_server
+	}
+}
+
+# Public name with Let's Encrypt cert: reachable from phone / anywhere, basic-auth protected.
+caddy.{$DOMAIN} {
+	import secure
+	import dashboard
+}
+
+# Private name: LAN/VPN IP allowlist + internal CA.
+caddy.lan.{$DOMAIN} {
+	import secure_private
+	import dashboard
+}

@@ -8,7 +8,7 @@ Self-hosted uptime monitoring with HTTP(s), TCP port, ping, Docker container, DN
 
 | Variable | Description |
 |---|---|
-| `SERVICE_HOSTNAME` | Container hostname / NPM upstream host (`uptimekuma`) |
+| `SERVICE_HOSTNAME` | Container hostname / Caddy upstream (`uptimekuma`) |
 | `SERVICE_NAME` | Container name (`admin_uptimekuma`) |
 | `SERVICE_ROOT` | Absolute path to this service folder |
 | `SERVICE_NETWORK` | Internal per-service Docker network |
@@ -29,11 +29,9 @@ The container runs as root (image default) so it can access `/var/run/docker.soc
 
 ### Networking / Access
 
-Port 3001 is intentionally **not published**. Create a proxy host in Nginx Proxy Manager:
-
-- Domain: `uptime.casalab.cloud` (adjust to your DNS)
-- Scheme: `http`, Forward Host: `uptimekuma`, Forward Port: `3001`
-- SSL: request a certificate and force HTTPS
+Port 3001 is intentionally **not published**. Caddy proxies `status.casalab.cloud`
+(public) and `status.lan.casalab.cloud` (private) to `{{upstreams 3001}}` via
+labels in `docker-compose.yml` (see [Caddy docs](../caddy/README.md)).
 
 Finish the initial admin account onboarding on the first visit and enable two-factor authentication before exposing the instance publicly.
 
@@ -48,14 +46,14 @@ Following the upstream [How to Monitor Docker Containers](https://github.com/lou
    - Click **Test**, then **Save**.
 2. Add a monitor per container: **Add New Monitor → Monitor Type: Docker Container**:
    - Docker Host: `Local Docker`
-   - Docker Container: the container name (e.g. `admin_npm`, `mediacenter_jellyfin`)
+   - Docker Container: the container name (e.g. `admin_caddy`, `mediacenter_jellyfin`)
    - Check Interval: `60` seconds (or your preference)
    - Notifications: select the Discord notification below
 3. Repeat for every container you want alerts on (the homelab containers are pre-configured in this instance — see below).
 
 A container is **UP** when running (and healthy, if it defines a healthcheck), **DOWN** when stopped/exited/restarting.
 
-> ⚠️ **Security:** Sharing the Docker socket gives Uptime Kuma full control over the host Docker daemon. Do not expose this instance directly to the Internet without additional protection; access it through Nginx Proxy Manager and enable authentication/2FA.
+> ⚠️ **Security:** Sharing the Docker socket gives Uptime Kuma full control over the host Docker daemon. Do not expose this instance directly to the Internet without additional protection; access it through Caddy and enable authentication/2FA.
 
 ## Discord integration
 

@@ -12,6 +12,14 @@ services:
     # ports:
     #   - 80:80
 
+    labels:
+      caddy: monitoring.{$$DOMAIN}
+      caddy.import: secure
+      caddy.reverse_proxy: "{{upstreams 8090}}"
+      caddy_1: monitoring.lan.{$$DOMAIN}
+      caddy_1.import: secure_private
+      caddy_1.reverse_proxy: "{{upstreams 8090}}"
+
     ## Base homelab config
     volumes:
       - ${SERVICE_ROOT}/storage/data:/beszel_data

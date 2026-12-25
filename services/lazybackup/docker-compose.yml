@@ -17,12 +17,20 @@ services:
       HOSTNAME: "0.0.0.0"
       DATABASE_URL: file:/app/data/data.db
       BACKUP_STORAGE_PATH: /backups
-      # HTTPS only (enabled in .env because the UI is served through NPM over HTTPS).
+      # HTTPS only (enabled in .env because the UI is served through Caddy over HTTPS).
       # Unset AUTH_COOKIE_SECURE if you ever access the UI over plain HTTP.
       # ENABLE_HSTS: "true"   # prefer HSTS at the reverse proxy
 
     # ports:
-    #   - 3000:3000   # not published: reachable through NPM on homelab_network_proxy
+    #   - 3000:3000   # not published: reachable through Caddy on homelab_network_proxy
+
+    labels:
+      caddy: backup.{$$DOMAIN}
+      caddy.import: secure
+      caddy.reverse_proxy: "{{upstreams 3000}}"
+      caddy_1: backup.lan.{$$DOMAIN}
+      caddy_1.import: secure_private
+      caddy_1.reverse_proxy: "{{upstreams 3000}}"
 
     ## Base homelab config
     volumes:

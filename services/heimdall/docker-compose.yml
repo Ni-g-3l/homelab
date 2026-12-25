@@ -13,6 +13,14 @@ services:
     # ports:
     #   - 80:80
 
+    labels:
+      caddy: "{$$DOMAIN}"
+      caddy.import: secure
+      caddy.reverse_proxy: "{{upstreams 80}}"
+      caddy_1: heimdall.lan.{$$DOMAIN}
+      caddy_1.import: secure_private
+      caddy_1.reverse_proxy: "{{upstreams 80}}"
+
     ## Base homelab config
     volumes:
       - ${SERVICE_ROOT}/storage/config:/config

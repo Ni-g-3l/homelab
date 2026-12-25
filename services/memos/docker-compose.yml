@@ -12,6 +12,14 @@ services:
     # ports:
     #   - 5230:5230
 
+    labels:
+      caddy: notes.{$$DOMAIN}
+      caddy.import: secure
+      caddy.reverse_proxy: "{{upstreams 5230}}"
+      caddy_1: notes.lan.{$$DOMAIN}
+      caddy_1.import: secure_private
+      caddy_1.reverse_proxy: "{{upstreams 5230}}"
+
     ## Base homelab config
     volumes:
       - ${SERVICE_ROOT}/storage/data:/var/opt/memos

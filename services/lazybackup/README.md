@@ -12,15 +12,15 @@ Upstream: [lazy.zic.ar](https://lazy.zic.ar/) · [GitHub](https://github.com/Cen
 
 | Variable | Description |
 |---|---|
-| `SERVICE_HOSTNAME` | Container hostname / NPM upstream host (`lazybackup`) |
+| `SERVICE_HOSTNAME` | Container hostname / Caddy upstream (`lazybackup`) |
 | `SERVICE_NAME` | Container name (`admin_lazybackup`) |
 | `DOMAIN` | Homelab domain used for the public URL |
 | `SSH_KEYS_PATH` | Directory of SSH private keys the app may use, mounted read-only at `/root/.ssh` |
-| `AUTH_TRUST_PROXY` | Trust NPM's `X-Forwarded-*` headers (WebAuthn / login backoff) |
+| `AUTH_TRUST_PROXY` | Trust Caddy's `X-Forwarded-*` headers (WebAuthn / login backoff) |
 | `AUTH_PUBLIC_URL` | Public origin for passkeys and CSRF (`https://backup.casalab.cloud`) |
 | `AUTH_COOKIE_SECURE` | Secure session cookie; unset if you ever use plain HTTP |
 
-Container-only settings in `docker-compose.yml`: `HOSTNAME=0.0.0.0` (the app binds to `process.env.HOSTNAME`), `DATABASE_URL=file:/app/data/data.db`, `BACKUP_STORAGE_PATH=/backups`. HSTS is left to NPM.
+Container-only settings in `docker-compose.yml`: `HOSTNAME=0.0.0.0` (the app binds to `process.env.HOSTNAME`), `DATABASE_URL=file:/app/data/data.db`, `BACKUP_STORAGE_PATH=/backups`. HSTS is set by Caddy.
 
 ### Volumes
 
@@ -49,11 +49,9 @@ See also the general [storage docs](../../hardware/storage.md). The same host pa
 
 ## Access
 
-Port 3000 is intentionally **not published**. Create a proxy host in Nginx Proxy Manager:
-
-- Domain: `backup.casalab.cloud`
-- Scheme: `http`, Forward Host: `lazybackup`, Forward Port: `3000`
-- SSL: request a certificate and force HTTPS (the app's HTTPS env settings assume this)
+Port 3000 is intentionally **not published**. Caddy proxies `backup.casalab.cloud`
+(public) and `backup.lan.casalab.cloud` (private) to `{{upstreams 3000}}` via
+labels in `docker-compose.yml` (see [Caddy docs](../caddy/README.md)).
 
 On the first visit, **set an app password** (Settings → General) - a fresh instance is otherwise open to anyone who can reach the address. Then add servers/S3 profiles under Connections and create backups with **From → To**, validate them, and set a cron schedule. Set the app timezone in Settings → General so schedules fire when expected.
 

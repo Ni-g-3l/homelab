@@ -19,17 +19,19 @@ ssh-keygen -b 4096 -t ed25519 -f ~/.ssh/id_homelab -C "homelab key"
 Edit `/etc/ssh/sshd_config` and ensure these settings:
 
 ```
-Port 22
+Port 8651
 PermitRootLogin no
 PasswordAuthentication no
 PubkeyAuthentication yes
 MaxAuthTries 3
 ```
 
-Restart SSH after changes:
+Restart SSH after changes (keep your existing SSH session open until a new connection through Caddy is verified):
 ```bash
 sudo systemctl restart sshd
 ```
+
+SSH enters through Caddy's Layer 4 proxy (`services/caddy/Caddyfile`, public port 22) which forwards SSH connections to the host's `127.0.0.1:8651`. Direct external access to 8651 stays blocked by UFW; LAN/VPN clients can be allowed direct 8651 as a break-glass path. Because sshd only sees Caddy's Docker gateway IP, the `[ssh]` fail2ban jail ignores Docker bridge ranges — key-only SSH and `MaxAuthTries 3` are the primary brute-force defenses.
 
 ## Fail2Ban
 
@@ -70,8 +72,12 @@ sudo ufw default allow outgoing
 ### Allow Services
 
 ```bash
-# SSH (always allow before enabling firewall)
+# SSH via Caddy's Layer 4 proxy (public 22 -> host 8651)
 sudo ufw allow 22/tcp
+
+# Optional break-glass direct SSH from LAN/VPN to host sshd on 8651
+sudo ufw allow from 192.168.1.0/24 to any port 8651 proto tcp
+sudo ufw allow from 192.168.255.0/24 to any port 8651 proto tcp
 
 # Web services
 sudo ufw allow 80/tcp
@@ -87,3 +93,5 @@ sudo ufw allow 1194/udp
 sudo ufw enable
 sudo ufw status verbose
 ```
+
+Only ports 22/80/443 (Caddy, including the L4 SSH proxy) and 1194/udp (OpenVPN) are exposed externally; port 8651 (host sshd) is deliberately not exposed to the Internet. Internal services are never published; Caddy talks to apps over `homelab_network_proxy`.

@@ -1,0 +1,54 @@
+services:
+
+  caddy:
+    build: .
+    image: homelab-caddy-l4:latest
+
+    env_file: "${SERVICE_ROOT}/.env"
+
+    environment:
+      CADDY_INGRESS_NETWORKS: ${HOMELAB_NETWORK}
+      XDG_DATA_HOME: /data
+      XDG_CONFIG_HOME: /config
+      CADDY_DOCKER_CADDYFILE_PATH: /etc/caddy/Caddyfile
+
+    ports:
+      - 80:80
+      - 443:443/tcp
+      - 443:443/udp
+      - 22:22 # Layer 4 SSH gateway -> host sshd on 8651
+
+    ## Base homelab config
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ${SERVICE_ROOT}/storage/data:/data
+      - ${SERVICE_ROOT}/storage/config:/config
+      - ${SERVICE_ROOT}/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${SERVICE_ROOT}/dashboard:/config/dashboard:ro
+
+    # Lets the caddy-l4 SSH proxy reach the host's sshd on 127.0.0.1:8651.
+    extra_hosts:
+      - host.docker.internal:host-gateway
+
+    ## Base homelab config
+    hostname: ${SERVICE_HOSTNAME}
+    container_name: ${SERVICE_NAME}
+    restart: unless-stopped
+
+    networks:
+      default:
+      homelab_network_proxy:
+        # Stable IP: used by Navidrome (ND_EXTAUTH_TRUSTEDSOURCES),
+        # user-manager (TRUSTED_PROXY) and Authelia/user-manager DNS resolution.
+        ipv4_address: ${CADDY_PROXY_IP:-172.18.0.9}
+      homelab_auth:
+
+networks:
+  default:
+    name: ${SERVICE_NETWORK}
+  homelab_network_proxy:
+    name: ${HOMELAB_NETWORK}
+    external: true
+  homelab_auth:
+    name: homelab_auth
+    external: true

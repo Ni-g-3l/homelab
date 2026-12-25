@@ -1,6 +1,8 @@
 [ssh]
 enabled  = true
-port     = ssh
+port     = 8651
 filter   = sshd
 logpath  = /var/log/auth.log
 maxretry = 6
+# sshd sees all proxied SSH connections from Caddy's Docker gateway IP.
+ignoreip = 127.0.0.1/8 172.16.0.0/12

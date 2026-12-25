@@ -12,6 +12,20 @@ services:
     # ports:
     #   - 80:80
 
+    labels:
+      caddy: rss.{$$DOMAIN}
+      caddy.import: secure
+      caddy.reverse_proxy: "{{upstreams 8080}}"
+      caddy_1: rss.lan.{$$DOMAIN}
+      caddy_1.import: secure_private
+      caddy_1.reverse_proxy: "{{upstreams 8080}}"
+      caddy_2: reader.{$$DOMAIN}
+      caddy_2.import: secure
+      caddy_2.reverse_proxy: "{{upstreams 8080}}"
+      caddy_3: reader.lan.{$$DOMAIN}
+      caddy_3.import: secure_private
+      caddy_3.reverse_proxy: "{{upstreams 8080}}"
+
     ## Base homelab config
     volumes:
       - ${SERVICE_ROOT}/storage/data:/data

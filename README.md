@@ -14,7 +14,7 @@ This repository contains all information and config files about my selfhosted ho
                         ┌──────┴───────┐
                         ▼              ▼
                     ┌────────┐  ┌──────────┐
-                    │  NPM   │  │  OpenVPN  │
+                    │ Caddy  │  │  OpenVPN  │
                     │ 80/443 │  │ 1194/udp  │
                     └───┬────┘  └──────────┘
                         │
@@ -65,7 +65,7 @@ task install
 
 ## Available Services
 
-* Reverse Proxy: [Nginx Proxy Manager](./services/npm/README.md)
+* Reverse Proxy: [Caddy](./services/caddy/README.md) - Label-driven HTTPS proxy with public/private domains
 * Monitoring:
     * [Beszel](./services/beszel/README.md) - Server/host monitoring
     * [Uptime Kuma](./services/uptimekuma/README.md) - Service uptime monitoring with Discord alerts

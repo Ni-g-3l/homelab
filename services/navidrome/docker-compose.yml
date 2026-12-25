@@ -9,6 +9,14 @@ services:
     # ports:
     #   - 80:80
 
+    labels:
+      caddy: music.{$$DOMAIN}
+      caddy.import: secure
+      caddy.reverse_proxy: "{{upstreams 4533}}"
+      caddy_1: music.lan.{$$DOMAIN}
+      caddy_1.import: secure_private
+      caddy_1.reverse_proxy: "{{upstreams 4533}}"
+
     ## Base homelab config
     volumes:
       - ${SERVICE_ROOT}/config:/data

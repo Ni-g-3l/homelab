@@ -27,7 +27,7 @@ The homelab uses two Docker networks:
 | `{service}_default` | bridge (internal) | Isolated per-service network |
 | `homelab_network_proxy` | bridge (external) | Shared network for reverse proxy access |
 
-Services connect to both networks so Nginx Proxy Manager can route traffic to them.
+Services connect to both networks so Caddy can route traffic to them via Docker labels.
 
 ## Volumes
 
