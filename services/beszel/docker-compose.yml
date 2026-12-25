@@ -8,6 +8,8 @@ services:
     environment:
       PUID: 1000
       GUID: 1000
+      USER_CREATION: "true"          # auto-create Beszel users on Authelia OIDC login
+      OAUTH_DISABLE_POPUP: "true"    # avoid popup blockers behind Caddy
 
     # ports:
     #   - 80:80
