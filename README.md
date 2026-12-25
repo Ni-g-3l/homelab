@@ -42,6 +42,8 @@ This repository contains all information and config files about my selfhosted ho
     │   LazyBackup    │─── NFS ─►│   NAS backups   │
     │     backups     │          │  /volume1/...   │
     └─────────────────┘          └─────────────────┘
+
+    Auth: Caddy forward_auth -> Authelia (+ Redis) enforces 1FA/2FA per domain.
 ```
 
 ## Quick Start
@@ -66,6 +68,7 @@ task install
 ## Available Services
 
 * Reverse Proxy: [Caddy](./services/caddy/README.md) - Label-driven HTTPS proxy with public/private domains
+* Authentication: [Authelia](./services/authelia/README.md) - SSO / 2FA forward-auth for protected sites
 * Monitoring:
     * [Beszel](./services/beszel/README.md) - Server/host monitoring
     * [Uptime Kuma](./services/uptimekuma/README.md) - Service uptime monitoring with Discord alerts

@@ -26,11 +26,15 @@ services:
 
     labels:
       caddy: backup.{$$DOMAIN}
-      caddy.import: secure
+      caddy.import_0: secure
+      caddy.import_1: authelia
       caddy.reverse_proxy: "{{upstreams 3000}}"
+      caddy.reverse_proxy.header_up: 'Cookie "authelia_session=[^;]+" "authelia_session=_"'
       caddy_1: backup.lan.{$$DOMAIN}
-      caddy_1.import: secure_private
+      caddy_1.import_0: secure_private
+      caddy_1.import_1: authelia_private
       caddy_1.reverse_proxy: "{{upstreams 3000}}"
+      caddy_1.reverse_proxy.header_up: 'Cookie "authelia_session=[^;]+" "authelia_session=_"'
 
     ## Base homelab config
     volumes:

@@ -1,0 +1,9 @@
+.env
+storage/
+__pycache__/
+
+# Keep the non-secret config and user template in git; ignore secrets/users DB.
+!config/
+config/*
+!config/configuration.yml
+!config/users_database.yml.template

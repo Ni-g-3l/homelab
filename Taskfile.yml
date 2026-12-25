@@ -19,6 +19,16 @@ tasks:
     cmds:
       - . .venv/bin/activate && copier copy {{.ROOT_DIR}}/resources/service_template {{.ROOT_DIR}}/services/
 
+  authelia-user:
+    desc: Add an Authelia user (prompts for username, email and password)
+    cmds:
+      - bash {{.ROOT_DIR}}/services/authelia/add-user.sh
+
+  authelia-code:
+    desc: Print the latest Authelia one-time verification code
+    cmds:
+      - bash {{.ROOT_DIR}}/services/authelia/one-time-code.sh
+
   up:
     dir: "{{.USER_WORKING_DIR}}"
     desc: Start docker service

@@ -1,0 +1,10 @@
+---
+users:
+  admin:
+    displayname: "Admin"
+    # Generate with: docker run --rm --entrypoint authelia authelia/authelia:4.39.28 crypto hash generate argon2 --password '<password>'
+    password: "$argon2id$v=19$..."
+    email: admin@example.com
+    groups:
+      - admins
+      - users

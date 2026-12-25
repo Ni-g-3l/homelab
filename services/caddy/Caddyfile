@@ -61,11 +61,39 @@ home.lan.{$DOMAIN}, ha.lan.{$DOMAIN}, homeassistant.lan.{$DOMAIN} {
 	reverse_proxy 192.168.1.18:8123
 }
 
-# Read-only Caddy config dashboard (same auth/handlers for public and private names).
-(dashboard) {
-	basic_auth {
-		{$CADDY_DASHBOARD_USER} {$CADDY_DASHBOARD_HASH}
+# Authelia forward-auth gateway (Authelia policy decides 1FA vs 2FA by domain).
+# Strip client-supplied identity headers explicitly as defense-in-depth.
+(authelia) {
+	request_header -Remote-User
+	request_header -Remote-Groups
+	request_header -Remote-Email
+	request_header -Remote-Name
+	forward_auth authelia:9091 {
+		uri /api/authz/forward-auth
+		copy_headers Remote-User Remote-Groups Remote-Email Remote-Name
+		# PocketBase/Beszel sends raw "Authorization: <token>" (no Bearer scheme)
+		# which Authelia rejects; strip it from the authz subrequest only.
+		header_up -Authorization
 	}
+}
+
+# Same gateway for private sites: Caddy evaluates forward_auth before handle
+# blocks, so restrict it to LAN/VPN IPs to preserve the allowlist first.
+(authelia_private) {
+	request_header -Remote-User
+	request_header -Remote-Groups
+	request_header -Remote-Email
+	request_header -Remote-Name
+	@authelia_lan remote_ip 192.168.1.0/24 192.168.254.0/24 192.168.255.0/24 127.0.0.1/32
+	forward_auth @authelia_lan authelia:9091 {
+		uri /api/authz/forward-auth
+		copy_headers Remote-User Remote-Groups Remote-Email Remote-Name
+		header_up -Authorization
+	}
+}
+
+# Read-only Caddy config dashboard (auth is imported by each site block).
+(dashboard) {
 	handle /config* {
 		@read method GET HEAD
 		@write not method GET HEAD
@@ -75,6 +103,8 @@ home.lan.{$DOMAIN}, ha.lan.{$DOMAIN}, homeassistant.lan.{$DOMAIN} {
 			header_up -Referer
 			header_up -Sec-Fetch-Mode
 			header_up -Sec-Fetch-Site
+			# Never forward the master SSO session cookie to upstreams.
+			header_up Cookie "authelia_session=[^;]+" "authelia_session=_"
 		}
 		respond @write 405
 	}
@@ -84,14 +114,22 @@ home.lan.{$DOMAIN}, ha.lan.{$DOMAIN}, homeassistant.lan.{$DOMAIN} {
 	}
 }
 
-# Public name with Let's Encrypt cert: reachable from phone / anywhere, basic-auth protected.
+# Public name with Let's Encrypt cert (phone on Wi-Fi: no custom CA needed):
+# still restricted to LAN/VPN IPs + Authelia 2FA so the config is never exposed
+# to the Internet. Use authelia_private so external requests get 403 before authz.
 caddy.{$DOMAIN} {
 	import secure
+	@not_lan not remote_ip 192.168.1.0/24 192.168.254.0/24 192.168.255.0/24 127.0.0.1/32
+	handle @not_lan {
+		respond "Forbidden" 403
+	}
+	import authelia_private
 	import dashboard
 }
 
-# Private name: LAN/VPN IP allowlist + internal CA.
+# Private name: LAN/VPN IP allowlist + internal CA + Authelia 2FA.
 caddy.lan.{$DOMAIN} {
 	import secure_private
+	import authelia_private
 	import dashboard
 }

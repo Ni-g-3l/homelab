@@ -45,12 +45,15 @@ sudo apt install fail2ban
 
 ### Configuration
 
-Copy the jail configuration file:
+Copy the jail and Authelia filter configuration files:
 
 ```bash
 cp ../config/fail2ban/jail.local /etc/fail2ban/jail.local
+cp ../config/fail2ban/authelia.local /etc/fail2ban/filter.d/authelia.local
 sudo systemctl restart fail2ban
 ```
+
+The `[authelia]` jail reads `/home/homelab/services/authelia/storage/authelia.log` and bans IPs with repeated failed logins (LAN/VPN ranges are ignored via `ignoreip`).
 
 ## UFW (Uncomplicated Firewall)
 
@@ -94,4 +97,4 @@ sudo ufw enable
 sudo ufw status verbose
 ```
 
-Only ports 22/80/443 (Caddy, including the L4 SSH proxy) and 1194/udp (OpenVPN) are exposed externally; port 8651 (host sshd) is deliberately not exposed to the Internet. Internal services are never published; Caddy talks to apps over `homelab_network_proxy`.
+Only ports 22/80/443 (Caddy, including the L4 SSH proxy) and 1194/udp (OpenVPN) are exposed externally; port 8651 (host sshd) is deliberately not exposed to the Internet. Internal services are never published; Caddy talks to apps over `homelab_network_proxy` and to Authelia / its user manager over the isolated `homelab_auth` network (`docker network create homelab_auth`).

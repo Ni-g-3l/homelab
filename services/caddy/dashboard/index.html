@@ -146,17 +146,29 @@
     let config = null;
     let filter = "all";
 
-    function collect(routes, out = { upstreams: [], methods: [], ipRanges: [], auth: false, status: [] }) {
+    function collect(routes, out = { upstreams: [], methods: [], ipRanges: [], auth: null, status: [] }) {
       for (const r of routes || []) {
         for (const m of r.match || []) {
           if (m.not) for (const n of m.not) if (n.remote_ip) out.ipRanges.push(...(n.remote_ip.ranges || []));
+          if (m.remote_ip) out.ipRanges.push(...(m.remote_ip.ranges || []));
           if (m.method) out.methods.push(...(m.method || []));
         }
         for (const h of r.handle || []) {
           if (h.handler === "reverse_proxy") {
-            for (const u of h.upstreams || []) out.upstreams.push(u.dial);
+            // Caddy compiles forward_auth into a reverse_proxy whose 2xx
+            // response copies Remote-* headers into the request.
+            const isForwardAuth = (h.handle_response || []).some((hr) =>
+              (hr.routes || []).some((rr) => (rr.handle || []).some((x) =>
+                x.handler === "headers" && x.request?.set?.["Remote-User"]
+              ))
+            );
+            if (isForwardAuth) {
+              out.auth = "authelia";
+            } else {
+              for (const u of h.upstreams || []) out.upstreams.push(u.dial);
+            }
           } else if (h.handler === "authentication") {
-            out.auth = true;
+            out.auth = "basic";
           } else if (h.handler === "static_response") {
             out.status.push(h.status_code);
           } else if (h.handler === "subroute") {
@@ -192,7 +204,8 @@
       const badges = [
         `<span class="badge ${site.isPrivate ? "private" : "public"}">${site.isPrivate ? "PRIVATE · internal CA" : "PUBLIC · Let's Encrypt"}</span>`,
         site.hasHeaders ? `<span class="badge tls">HSTS</span>` : "",
-        site.auth ? `<span class="badge security">Basic Auth</span>` : "",
+        site.auth === "authelia" ? `<span class="badge security">Authelia</span>` : "",
+        site.auth === "basic" ? `<span class="badge security">Basic Auth</span>` : "",
         site.ipRanges.length ? `<span class="badge security">IP allowlist</span>` : "",
         site.methods.length ? `<span class="badge">${esc(site.methods.join("/"))} only</span>` : "",
         site.status.length ? `<span class="badge">${esc(site.status.join(", "))}</span>` : "",
@@ -234,7 +247,7 @@
       const matches = sites.filter((s) => {
         if (filter !== "all" && (filter === "public") === s.isPrivate) return false;
         if (!q) return true;
-        return JSON.stringify({ hosts: s.hosts, upstreams: s.upstreams, ipRanges: s.ipRanges }).toLowerCase().includes(q);
+        return JSON.stringify({ hosts: s.hosts, upstreams: s.upstreams, ipRanges: s.ipRanges, auth: s.auth }).toLowerCase().includes(q);
       });
 
       const pubList = matches.filter((s) => !s.isPrivate);

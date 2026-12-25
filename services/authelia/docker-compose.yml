@@ -1,0 +1,98 @@
+services:
+
+  authelia:
+    image: authelia/authelia:4.39.28
+
+    env_file: "${SERVICE_ROOT}/.env"
+
+    environment:
+      TZ: Europe/Paris
+      X_AUTHELIA_CONFIG_FILTERS: template
+      AUTHELIA_IDENTITY_PROVIDERS_OIDC_HMAC_SECRET_FILE: /data/oidc_hmac_secret
+
+    volumes:
+      - ${SERVICE_ROOT}/config:/config:ro
+      - ${SERVICE_ROOT}/storage:/data
+
+    labels:
+      # Portal itself is excluded from forward_auth in configuration.yml.
+      caddy_ingress_network: homelab_auth
+      caddy: auth.{$$DOMAIN}
+      caddy.import: secure
+      caddy.reverse_proxy: "{{upstreams 9091}}"
+      caddy.reverse_proxy.header_up: 'Cookie "authelia_session=[^;]+" "authelia_session=_"'
+      caddy_1: auth.lan.{$$DOMAIN}
+      caddy_1.import: secure_private
+      caddy_1.reverse_proxy: "{{upstreams 9091}}"
+      caddy_1.reverse_proxy.header_up: 'Cookie "authelia_session=[^;]+" "authelia_session=_"'
+
+    ## Base homelab config
+    hostname: ${SERVICE_HOSTNAME}
+    container_name: ${SERVICE_NAME}
+    restart: unless-stopped
+    depends_on:
+      - redis
+
+    # Only Caddy (homelab_auth) and Redis (default) can reach Authelia.
+    networks:
+      - default
+      - homelab_auth
+
+  user-manager:
+    build: ./user-manager
+
+    environment:
+      USERS_DB: /config/users_database.yml
+      ADMIN_GROUP: admins
+      NOTIFICATIONS_FILE: /data/notification.txt
+      PORT: 8092
+      # Fail-closed peer-IP check: only Caddy's pinned proxy IP may send Remote-* headers.
+      TRUSTED_PROXY: ${CADDY_PROXY_IP:-172.18.0.9}/32
+
+    volumes:
+      - ${SERVICE_ROOT}/config/users_database.yml:/config/users_database.yml
+      - ${SERVICE_ROOT}/storage/notification.txt:/data/notification.txt:ro
+
+    labels:
+      # Private LAN/VPN only: secure_private + Authelia 2FA (admins group).
+      # Dedicated ingress network so {{upstreams 8092}} resolves on homelab_auth.
+      caddy_ingress_network: homelab_auth
+      caddy: users.lan.{$$DOMAIN}
+      caddy.import_0: secure_private
+      caddy.import_1: authelia_private
+      caddy.reverse_proxy: "{{upstreams 8092}}"
+      caddy.reverse_proxy.header_up: 'Cookie "authelia_session=[^;]+" "authelia_session=_"'
+
+    ## Base homelab config
+    hostname: ${SERVICE_HOSTNAME}_users
+    container_name: ${SERVICE_NAME}_users
+    restart: unless-stopped
+
+    # Isolated from homelab_network_proxy: no other service can reach :8092.
+    networks:
+      - default
+      - homelab_auth
+
+  redis:
+    image: redis:7-alpine
+
+    env_file: "${SERVICE_ROOT}/.env"
+
+    # Password comes from env_file (AUTHELIA_SESSION_REDIS_PASSWORD), read by
+    # Authelia automatically and enforced here by redis-server.
+    command: ["sh", "-c", "exec redis-server --requirepass \"$$AUTHELIA_SESSION_REDIS_PASSWORD\""]
+
+    ## Base homelab config
+    hostname: ${REDIS_HOSTNAME}
+    container_name: ${REDIS_NAME}
+    restart: unless-stopped
+
+    networks:
+      - default
+
+networks:
+  default:
+    name: ${SERVICE_NETWORK}
+  homelab_auth:
+    name: homelab_auth
+    external: true
