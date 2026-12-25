@@ -64,10 +64,6 @@ home.lan.{$DOMAIN}, ha.lan.{$DOMAIN}, homeassistant.lan.{$DOMAIN} {
 # Authelia forward-auth gateway (Authelia policy decides 1FA vs 2FA by domain).
 # Strip client-supplied identity headers explicitly as defense-in-depth.
 (authelia) {
-	request_header -Remote-User
-	request_header -Remote-Groups
-	request_header -Remote-Email
-	request_header -Remote-Name
 	forward_auth authelia:9091 {
 		uri /api/authz/forward-auth
 		copy_headers Remote-User Remote-Groups Remote-Email Remote-Name
@@ -80,10 +76,6 @@ home.lan.{$DOMAIN}, ha.lan.{$DOMAIN}, homeassistant.lan.{$DOMAIN} {
 # Same gateway for private sites: Caddy evaluates forward_auth before handle
 # blocks, so restrict it to LAN/VPN IPs to preserve the allowlist first.
 (authelia_private) {
-	request_header -Remote-User
-	request_header -Remote-Groups
-	request_header -Remote-Email
-	request_header -Remote-Name
 	@authelia_lan remote_ip 192.168.1.0/24 192.168.254.0/24 192.168.255.0/24 127.0.0.1/32
 	forward_auth @authelia_lan authelia:9091 {
 		uri /api/authz/forward-auth

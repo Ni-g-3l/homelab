@@ -47,7 +47,7 @@ services:
       NOTIFICATIONS_FILE: /data/notification.txt
       PORT: 8092
       # Fail-closed peer-IP check: only Caddy's pinned proxy IP may send Remote-* headers.
-      TRUSTED_PROXY: ${CADDY_PROXY_IP:-172.18.0.9}/32
+      TRUSTED_PROXY: ${CADDY_AUTH_PROXY_IP:-192.168.64.9}/32
 
     volumes:
       - ${SERVICE_ROOT}/config/users_database.yml:/config/users_database.yml

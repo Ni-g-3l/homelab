@@ -46,6 +46,7 @@ services:
         # user-manager (TRUSTED_PROXY) and Authelia/user-manager DNS resolution.
         ipv4_address: ${CADDY_PROXY_IP:-172.18.0.9}
       homelab_auth:
+        ipv4_address: 192.168.64.9
 
 networks:
   default:
@@ -56,3 +57,7 @@ networks:
   homelab_auth:
     name: homelab_auth
     external: true
+
+# Caddy's pinned IP on homelab_auth is trusted by Authelia's user-manager
+# (TRUSTED_PROXY=192.168.64.9/32). CADDY_PROXY_IP on homelab_network_proxy
+# (172.18.0.9) stays pinned for Navidrome's ND_EXTAUTH_TRUSTEDSOURCES.
