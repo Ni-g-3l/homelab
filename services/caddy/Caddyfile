@@ -92,16 +92,42 @@ home.lan.{$DOMAIN}, ha.lan.{$DOMAIN}, homeassistant.lan.{$DOMAIN} {
 	}
 }
 
+# Authelia portal needs its own nonce-based CSP; do not override it with the
+# generic (secure) CSP (base-uri 'none' blocks Authelia's <base href>).
+(secure_authelia) {
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Permissions-Policy "geolocation=(), microphone=(), camera=()"
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+}
+
+(secure_authelia_private) {
+	tls internal
+	@not_lan not remote_ip 192.168.1.0/24 192.168.254.0/24 192.168.255.0/24 127.0.0.1/32
+	handle @not_lan {
+		respond "Forbidden" 403
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Permissions-Policy "geolocation=(), microphone=(), camera=()"
+		Referrer-Policy no-referrer
+		-Server
+	}
+}
+
 # Navidrome: browser UI uses Authelia SSO, while Subsonic/native apps call
 # /rest/* with Navidrome credentials and cannot follow the SSO redirect.
 (authelia_navidrome) {
-	request_header -Remote-User
-	request_header -Remote-Groups
-	request_header -Remote-Email
-	request_header -Remote-Name
+	# Caddy's forward_auth preset already strips client-supplied Remote-*
+	# headers before copying the authenticated ones from Authelia.
 	@browser not path /rest/*
-	@authz_lan remote_ip 192.168.1.0/24 192.168.254.0/24 192.168.255.0/24 127.0.0.1/32
-	forward_auth @browser @authz_lan authelia:9091 {
+	forward_auth @browser authelia:9091 {
 		uri /api/authz/forward-auth
 		copy_headers Remote-User Remote-Groups Remote-Email Remote-Name
 		header_up -Authorization
