@@ -22,32 +22,20 @@ authentication_backend:
       algorithm: argon2id
 
 access_control:
-  # 2FA by default for every domain behind forward_auth (fail closed).
-  default_policy: two_factor
+  # Password-only SSO until TOTP/SMTP is set up again (fail closed for anonymous).
+  default_policy: one_factor
   rules:
     # Portal must bypass auth to avoid a redirect loop.
     - domain:
         - "auth.casalab.cloud"
         - "auth.lan.casalab.cloud"
       policy: bypass
-    # User management UI: private LAN/VPN only, Admins only, with 2FA.
+    # User management UI: private LAN/VPN only, Admins only.
     - domain:
         - "users.lan.casalab.cloud"
-      policy: two_factor
+      policy: one_factor
       subject:
         - "group:admins"
-    # Explicit 1FA exceptions for low-risk, non-admin services only.
-    # Everything else behind forward_auth (status.*, backup.*, monitoring.*,
-    # notes.*, caddy.*, etc.) inherits the two_factor default.
-    - domain:
-        - "casalab.cloud"
-        - "music.casalab.cloud"
-        - "music.lan.casalab.cloud"
-        - "rss.casalab.cloud"
-        - "rss.lan.casalab.cloud"
-        - "reader.casalab.cloud"
-        - "reader.lan.casalab.cloud"
-      policy: one_factor
 
 session:
   cookies:

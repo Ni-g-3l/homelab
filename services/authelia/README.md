@@ -8,10 +8,11 @@ Caddy imports the `authelia` (public) or `authelia_private` (LAN/VPN) snippet fr
 
 | Policy | Domains |
 |---|---|
-| `two_factor` (default) | every domain behind forward-auth except the explicit exceptions below |
-| `two_factor` + `group:admins` | `users.lan.casalab.cloud` (user-management UI, LAN/VPN only) |
-| `one_factor` (exceptions) | `casalab.cloud` (Heimdall), `music.*` (Navidrome), `rss.*`, `reader.*` (Fusion) |
+| `one_factor` (default) | every domain behind forward-auth (password-only SSO until SMTP/TOTP is configured) |
+| `one_factor` + `group:admins` | `users.lan.casalab.cloud` (user-management UI, LAN/VPN only) |
 | `bypass` | `auth.casalab.cloud`, `auth.lan.casalab.cloud` (portal itself — avoids a redirect loop) |
+
+Verification/reset codes currently go to the local filesystem notifier (`services/authelia/storage/notification.txt`, readable via `task authelia-code`). To re-enable 2FA, set `default_policy: two_factor` in `configuration.yml` after enrolling TOTP; to email codes instead, configure `notifier.smtp` (no SMTP server is configured in this homelab).
 
 Currently protected: Heimdall, Memos, Fusion (RSS/reader), Beszel, Uptime Kuma, LazyBackup, Navidrome and the Caddy dashboard. The portal, Home Assistant and JDownloader are intentionally not behind forward-auth; Jellyfin, Memos and Beszel additionally use Authelia as an OIDC provider for app-level SSO.
 
