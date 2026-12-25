@@ -20,11 +20,9 @@ services:
       caddy: auth.{$$DOMAIN}
       caddy.import: secure_authelia
       caddy.reverse_proxy: "{{upstreams 9091}}"
-      caddy.reverse_proxy.header_up: 'Cookie "authelia_session=[^;]+" "authelia_session=_"'
       caddy_1: auth.lan.{$$DOMAIN}
       caddy_1.import: secure_authelia_private
       caddy_1.reverse_proxy: "{{upstreams 9091}}"
-      caddy_1.reverse_proxy.header_up: 'Cookie "authelia_session=[^;]+" "authelia_session=_"'
 
     ## Base homelab config
     hostname: ${SERVICE_HOSTNAME}
