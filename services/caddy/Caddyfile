@@ -92,6 +92,22 @@ home.lan.{$DOMAIN}, ha.lan.{$DOMAIN}, homeassistant.lan.{$DOMAIN} {
 	}
 }
 
+# Navidrome: browser UI uses Authelia SSO, while Subsonic/native apps call
+# /rest/* with Navidrome credentials and cannot follow the SSO redirect.
+(authelia_navidrome) {
+	request_header -Remote-User
+	request_header -Remote-Groups
+	request_header -Remote-Email
+	request_header -Remote-Name
+	@browser not path /rest/*
+	@authz_lan remote_ip 192.168.1.0/24 192.168.254.0/24 192.168.255.0/24 127.0.0.1/32
+	forward_auth @browser @authz_lan authelia:9091 {
+		uri /api/authz/forward-auth
+		copy_headers Remote-User Remote-Groups Remote-Email Remote-Name
+		header_up -Authorization
+	}
+}
+
 # Read-only Caddy config dashboard (auth is imported by each site block).
 (dashboard) {
 	handle /config* {

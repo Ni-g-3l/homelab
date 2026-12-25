@@ -12,12 +12,12 @@ services:
     labels:
       caddy: music.{$$DOMAIN}
       caddy.import_0: secure
-      caddy.import_1: authelia
+      caddy.import_1: authelia_navidrome
       caddy.reverse_proxy: "{{upstreams 4533}}"
       caddy.reverse_proxy.header_up: 'Cookie "authelia_session=[^;]+" "authelia_session=_"'
       caddy_1: music.lan.{$$DOMAIN}
       caddy_1.import_0: secure_private
-      caddy_1.import_1: authelia_private
+      caddy_1.import_1: authelia_navidrome
       caddy_1.reverse_proxy: "{{upstreams 4533}}"
       caddy_1.reverse_proxy.header_up: 'Cookie "authelia_session=[^;]+" "authelia_session=_"'
 

@@ -6,7 +6,7 @@ This repository contains all of the code used to configure navidrome. You can na
 
 Navidrome's externalized authentication is enabled via `ND_EXTAUTH_USERHEADER=Remote-User` and `ND_EXTAUTH_TRUSTEDSOURCES=172.18.0.9/32` (Caddy's IP on `homelab_network_proxy`). Caddy's `authelia` / `authelia_private` imports strip any client-supplied `Remote-*` headers and set `Remote-User` from Authelia, so the browser signs in once and Navidrome auto-creates/logs in the matching user (first login via the web UI creates the account; `admin_auth` was promoted to admin).
 
-Note: Subsonic/native music apps don't follow Authelia's browser redirect, so they should still use Navidrome's own credentials or be exempted from forward-auth.
+Subsonic/native music apps don't follow Authelia's browser redirect, so Caddy's `authelia_navidrome` snippet bypasses `forward_auth` for `/rest/*` (per [Navidrome's ExtAuth docs](https://www.navidrome.org/docs/usage/integration/authentication/)). Those apps log in with Navidrome's own credentials/token, while the browser UI still gets Authelia SSO via `Remote-User`.
 
 ## Volumes
 

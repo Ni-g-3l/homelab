@@ -4,6 +4,10 @@ services:
     build: .
     image: homelab-caddy-l4:latest
 
+    # caddy:2's default CMD runs the static Caddyfile only; the docker-proxy
+    # command is required to discover labels and generate site blocks.
+    command: ["caddy", "docker-proxy"]
+
     env_file: "${SERVICE_ROOT}/.env"
 
     environment:
