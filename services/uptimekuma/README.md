@@ -33,7 +33,7 @@ Port 3001 is intentionally **not published**. Caddy proxies `status.casalab.clou
 (public) and `status.lan.casalab.cloud` (private) to `{{upstreams 3001}}` via
 labels in `docker-compose.yml` (see [Caddy docs](../caddy/README.md)).
 
-Finish the initial admin account onboarding on the first visit and enable two-factor authentication before exposing the instance publicly.
+Finish the initial admin account onboarding on the first visit. Access is gated by Caddy + Authelia (`status.casalab.cloud` / `status.lan.casalab.cloud`), and Uptime Kuma's built-in auth is disabled (`setting.disableAuth = 1` in `kuma.db`) so Authelia is the only login prompt. Because port 3001 is not published, only containers on `homelab_network_proxy` can bypass the proxy — keep that network trusted.
 
 ## Docker container monitoring
 
