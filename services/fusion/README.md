@@ -4,7 +4,7 @@ Clean, distraction-free RSS reader ([0x2E/fusion](https://github.com/0x2E/fusion
 
 ## Authentication (Authelia OIDC)
 
-Fusion uses single sign-on via Authelia OIDC; the local `PASSWORD` was removed. OIDC is enabled with `FUSION_OIDC_ISSUER`, `FUSION_OIDC_CLIENT_ID`, `FUSION_OIDC_CLIENT_SECRET` and `FUSION_OIDC_ALLOWED_USER` (email `nig3lpro@gmail.com`), with `require_pkce: true` (S256) on the Authelia `fusion` client.
+Fusion uses single sign-on via Authelia OIDC; the local `PASSWORD` was removed. OIDC is enabled with `FUSION_OIDC_ISSUER`, `FUSION_OIDC_CLIENT_ID`, `FUSION_OIDC_CLIENT_SECRET` and `FUSION_OIDC_ALLOWED_USER` (Authelia's `sub` UUID `27c2aaaa-c268-4f68-bb20-95ff4bb5d78a` for `nig3l`), with `require_pkce: true` (S256) on the Authelia `fusion` client. Fusion checks `email` first and falls back to `sub`; Authelia's ID token has no `email` claim here, so the `sub` UUID is used.
 
 Fusion derives its callback from the request host (`https://<host>/api/oidc/callback`), so the single Authelia client covers both `rss.{$DOMAIN}` / `rss.lan.{$DOMAIN}` and `reader.{$DOMAIN}` / `reader.lan.{$DOMAIN}`, all listed in `redirect_uris` in `services/authelia/config/configuration.yml`.
 
