@@ -122,3 +122,23 @@ identity_providers:
         access_token_signed_response_alg: 'none'
         userinfo_signed_response_alg: 'none'
         token_endpoint_auth_method: 'client_secret_post'
+
+      # Fusion (0x2E/fusion) at https://rss.casalab.cloud and https://reader.casalab.cloud
+      - client_id: 'fusion'
+        client_name: 'Fusion'
+        client_secret: '$pbkdf2-sha512$310000$062EWYJoSaUIm7HRlgLttw$0aiUoHQy.0H/81AUH8vlvF0TYzumGlb367YUfgqObfJoAyPpna9/uDHLpUTkEam200L3C3qIIKSjsLEEKQSHVg'
+        public: false
+        authorization_policy: 'one_factor'
+        require_pkce: true
+        pkce_challenge_method: 'S256'
+        redirect_uris:
+          - 'https://rss.casalab.cloud/api/oidc/callback'
+          - 'https://rss.lan.casalab.cloud/api/oidc/callback'
+          - 'https://reader.casalab.cloud/api/oidc/callback'
+          - 'https://reader.lan.casalab.cloud/api/oidc/callback'
+        scopes: ['openid', 'profile', 'email']
+        response_types: ['code']
+        grant_types: ['authorization_code']
+        access_token_signed_response_alg: 'none'
+        userinfo_signed_response_alg: 'none'
+        token_endpoint_auth_method: 'client_secret_basic'
