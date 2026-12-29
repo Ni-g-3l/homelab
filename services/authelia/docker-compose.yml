@@ -52,7 +52,7 @@ services:
       - ${SERVICE_ROOT}/storage/notification.txt:/data/notification.txt:ro
 
     labels:
-      # Private LAN/VPN only: secure_private + Authelia 2FA (admins group).
+      # Private LAN/VPN only: secure_private + Authelia (admins group).
       # Dedicated ingress network so {{upstreams 8092}} resolves on homelab_auth.
       caddy_ingress_network: homelab_auth
       caddy: users.lan.{$$DOMAIN}
